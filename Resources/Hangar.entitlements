@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Minimal Hardened Runtime entitlements for Developer ID signing.
+         Hangar is not App Sandbox-confined (it invokes the aerospace CLI and edits ~/.aerospace.toml)
+         and does not require JIT or disabled library validation because Sparkle.framework is
+         re-signed with the same Developer ID identity. -->
+</dict>
+</plist>

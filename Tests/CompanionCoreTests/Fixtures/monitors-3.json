@@ -1,0 +1,14 @@
+[
+  {
+    "monitor-id" : 1,
+    "monitor-name" : "SAMSUNG"
+  },
+  {
+    "monitor-id" : 2,
+    "monitor-name" : "ARZOPA"
+  },
+  {
+    "monitor-id" : 3,
+    "monitor-name" : "Built-in Retina Display"
+  }
+]

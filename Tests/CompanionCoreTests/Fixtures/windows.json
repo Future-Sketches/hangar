@@ -1,0 +1,90 @@
+[
+  {
+    "app-bundle-id" : "com.apple.Terminal",
+    "app-name" : "Terminal",
+    "monitor-id" : 1,
+    "window-id" : 29105,
+    "window-title" : "Terminal — zsh",
+    "workspace" : "3"
+  },
+  {
+    "app-bundle-id" : "com.apple.Safari",
+    "app-name" : "Safari",
+    "monitor-id" : 1,
+    "window-id" : 15334,
+    "window-title" : "Start Page",
+    "workspace" : "9"
+  },
+  {
+    "app-bundle-id" : "com.google.Chrome",
+    "app-name" : "Google Chrome",
+    "monitor-id" : 1,
+    "window-id" : 25294,
+    "window-title" : "Project plan - Google Chrome",
+    "workspace" : "7"
+  },
+  {
+    "app-bundle-id" : "com.apple.mail",
+    "app-name" : "Mail",
+    "monitor-id" : 1,
+    "window-id" : 16163,
+    "window-title" : "Inbox",
+    "workspace" : "1"
+  },
+  {
+    "app-bundle-id" : "com.tinyspeck.slackmacgap",
+    "app-name" : "Slack",
+    "monitor-id" : 1,
+    "window-id" : 26457,
+    "window-title" : "Team chat | Slack",
+    "workspace" : "2"
+  },
+  {
+    "app-bundle-id" : "com.google.Chrome.app.example",
+    "app-name" : "Chat (PWA)",
+    "monitor-id" : 1,
+    "window-id" : 25118,
+    "window-title" : "",
+    "workspace" : "2"
+  },
+  {
+    "app-bundle-id" : "md.obsidian",
+    "app-name" : "Obsidian",
+    "monitor-id" : 1,
+    "window-id" : 17448,
+    "window-title" : "Meeting notes - Vault - Obsidian",
+    "workspace" : "6"
+  },
+  {
+    "app-bundle-id" : "com.apple.iCal",
+    "app-name" : "Calendar",
+    "monitor-id" : 1,
+    "window-id" : 26030,
+    "window-title" : "Calendar",
+    "workspace" : "1"
+  },
+  {
+    "app-bundle-id" : "com.mitchellh.ghostty",
+    "app-name" : "Ghostty",
+    "monitor-id" : 1,
+    "window-id" : 85,
+    "window-title" : "Build log",
+    "workspace" : "3"
+  },
+  {
+    "app-bundle-id" : "com.apple.TextEdit",
+    "app-name" : "TextEdit",
+    "monitor-id" : 1,
+    "window-id" : 30846,
+    "window-title" : "Untitled",
+    "workspace" : "7"
+  },
+  {
+    "app-bundle-id" : "net.whatsapp.WhatsApp",
+    "app-name" : "WhatsApp",
+    "monitor-id" : 1,
+    "window-id" : 25662,
+    "window-title" : "WhatsApp",
+    "workspace" : "5"
+  }
+]

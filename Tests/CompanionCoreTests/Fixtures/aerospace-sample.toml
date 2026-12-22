@@ -1,0 +1,203 @@
+# AeroSpace — sample config
+# Referência: https://nikitabobko.github.io/AeroSpace/guide
+# Desktops: 1 mail · 2 work · 3 code · 4 web · 5 chat · 6 notes
+
+config-version = 2
+
+# Desktops that always exist, even when empty (in version 2 they are no
+# longer inferred from the bindings; without this list they would vanish
+# when they run out of windows)
+persistent-workspaces = ['1', '2', '3', '4', '5', '6']
+
+start-at-login = true
+
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+accordion-padding = 30
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+
+# The mouse follows focus when it changes monitor
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+
+automatically-unhide-macos-hidden-apps = false
+
+# Each desktop on its own monitor. Without that monitor, it falls back to the
+# next one in the list; with only the laptop, everything goes on its screen.
+[workspace-to-monitor-force-assignment]
+1 = ['built-in', 'main']
+2 = 'main'
+3 = 'main'
+4 = 'main'
+5 = ['ARZOPA', 'built-in', 'main']
+6 = ['built-in', 'main']
+
+[key-mapping]
+preset = 'qwerty'
+
+[gaps]
+inner.horizontal = 8
+inner.vertical =   8
+outer.left =       8
+outer.bottom =     8
+outer.top =        8
+outer.right =      8
+
+# Everything on Hyper (Caps Lock via a Hyper key = ctrl+alt+cmd, no shift).
+# Option is left free on purpose, for dictation tools, typing special characters
+# and Option+arrows to move word by word. Taken elsewhere: Hyper+T.
+[mode.main.binding]
+# Jump to a desktop
+ctrl-alt-cmd-1 = 'workspace 1'
+ctrl-alt-cmd-2 = 'workspace 2'
+ctrl-alt-cmd-3 = 'workspace 3'
+ctrl-alt-cmd-4 = 'workspace 4'
+ctrl-alt-cmd-5 = 'workspace 5'
+ctrl-alt-cmd-6 = 'workspace 6'
+
+# Send the window to another desktop
+ctrl-alt-cmd-shift-1 = 'move-node-to-workspace --focus-follows-window 1'
+ctrl-alt-cmd-shift-2 = 'move-node-to-workspace --focus-follows-window 2'
+ctrl-alt-cmd-shift-3 = 'move-node-to-workspace --focus-follows-window 3'
+ctrl-alt-cmd-shift-4 = 'move-node-to-workspace --focus-follows-window 4'
+ctrl-alt-cmd-shift-5 = 'move-node-to-workspace --focus-follows-window 5'
+ctrl-alt-cmd-shift-6 = 'move-node-to-workspace --focus-follows-window 6'
+
+# Back to the previous desktop
+ctrl-alt-cmd-tab = 'workspace-back-and-forth'
+
+# Focus and move windows (arrows)
+ctrl-alt-cmd-left = 'focus left'
+ctrl-alt-cmd-down = 'focus down'
+ctrl-alt-cmd-up = 'focus up'
+ctrl-alt-cmd-right = 'focus right'
+ctrl-alt-cmd-shift-left = 'move left'
+ctrl-alt-cmd-shift-down = 'move down'
+ctrl-alt-cmd-shift-up = 'move up'
+ctrl-alt-cmd-shift-right = 'move right'
+
+# Layout: side by side or stacked
+ctrl-alt-cmd-slash = 'layout tiles horizontal vertical'
+ctrl-alt-cmd-comma = 'layout accordion horizontal vertical'
+
+# Fullscreen inside AeroSpace, and float/tile a window
+ctrl-alt-cmd-f = 'fullscreen'
+ctrl-alt-cmd-shift-space = 'layout floating tiling'
+
+ctrl-alt-cmd-minus = 'resize smart -50'
+ctrl-alt-cmd-equal = 'resize smart +50'
+
+# Monitors: Hyper+N focuses the next monitor, Hyper+Shift+N takes the window
+# there (and you follow it), Hyper+M takes the whole desktop.
+ctrl-alt-cmd-n = 'focus-monitor --wrap-around next'
+ctrl-alt-cmd-shift-n = 'move-node-to-monitor --focus-follows-window --wrap-around next'
+ctrl-alt-cmd-m = 'move-workspace-to-monitor --wrap-around next'
+
+# Split the screen: Hyper+S and then a key (see [mode.split.binding])
+ctrl-alt-cmd-s = 'mode split'
+
+# Service mode: Hyper+Shift+; and then r (reset), esc (reload config)
+ctrl-alt-cmd-shift-semicolon = 'mode service'
+
+[mode.service.binding]
+esc = ['reload-config', 'mode main']
+r = ['flatten-workspace-tree', 'mode main']
+f = ['layout floating tiling', 'mode main']
+backspace = ['close-all-windows-but-current', 'mode main']
+
+# Hyper+S, then:
+#   arrow     joins this window with its neighbour in that direction (splits that space in two)
+#   /         flips side by side <-> one above the other
+#   ,         stacked (accordion)
+#   b         equal sizes
+#   r         undoes all the splits (back to side by side)
+#   f         floats/tiles the window
+#   esc       leaves without doing anything
+[mode.split.binding]
+left = ['join-with left', 'mode main']
+down = ['join-with down', 'mode main']
+up = ['join-with up', 'mode main']
+right = ['join-with right', 'mode main']
+slash = ['layout tiles horizontal vertical', 'mode main']
+comma = ['layout accordion horizontal vertical', 'mode main']
+b = ['balance-sizes', 'mode main']
+r = ['flatten-workspace-tree', 'mode main']
+f = ['layout floating tiling', 'mode main']
+esc = 'mode main'
+enter = 'mode main'
+
+# --- Each app on its own desktop ---
+
+# 1 mail
+[[on-window-detected]]
+if.app-id = 'com.readdle.SparkDesktop'
+run = 'move-node-to-workspace 1'
+[[on-window-detected]]
+if.app-id = 'com.apple.iCal'
+run = 'move-node-to-workspace 1'
+
+# 2 work
+[[on-window-detected]]
+if.app-id = 'com.microsoft.teams2'
+run = 'move-node-to-workspace 2'
+[[on-window-detected]]
+if.app-id = 'com.tinyspeck.slackmacgap'
+run = 'move-node-to-workspace 2'
+
+# 3 code
+[[on-window-detected]]
+if.app-id = 'com.mitchellh.ghostty'
+run = 'move-node-to-workspace 3'
+[[on-window-detected]]
+if.app-id = 'dev.warp.Warp-Preview'
+run = 'move-node-to-workspace 3'
+[[on-window-detected]]
+if.app-id = 'com.microsoft.VSCode'
+run = 'move-node-to-workspace 3'
+[[on-window-detected]]
+if.app-id = 'com.openai.codex'
+run = 'move-node-to-workspace 3'
+[[on-window-detected]]
+if.app-id = 'com.anthropic.claudefordesktop'
+run = 'move-node-to-workspace 3'
+
+# 4 web
+[[on-window-detected]]
+if.app-id = 'com.google.Chrome'
+run = 'move-node-to-workspace 4'
+[[on-window-detected]]
+if.app-id = 'org.mozilla.firefox'
+run = 'move-node-to-workspace 4'
+[[on-window-detected]]
+if.app-id = 'com.apple.Safari'
+run = 'move-node-to-workspace 4'
+
+# 5 chat and music
+[[on-window-detected]]
+if.app-id = 'ru.keepcoder.Telegram'
+run = 'move-node-to-workspace 5'
+[[on-window-detected]]
+if.app-id = 'net.whatsapp.WhatsApp'
+run = 'move-node-to-workspace 5'
+[[on-window-detected]]
+if.app-id = 'com.spotify.client'
+run = 'move-node-to-workspace 5'
+
+# 6 notes
+[[on-window-detected]]
+if.app-id = 'md.obsidian'
+run = 'move-node-to-workspace 6'
+
+# Always floating, on the desktop you are on
+[[on-window-detected]]
+if.app-id = 'com.1password.1password'
+run = 'layout floating'
+[[on-window-detected]]
+if.app-id = 'com.sindresorhus.velja'
+run = 'layout floating'
+[[on-window-detected]]
+if.app-id = 'com.apple.systempreferences'
+run = 'layout floating'
+[[on-window-detected]]
+if.app-id = 'com.apple.finder'
+run = 'layout floating'
