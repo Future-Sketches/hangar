@@ -23,6 +23,7 @@
 #   HANGAR_SIGN_IDENTITY     Developer ID Application identity. When unset, signs ad-hoc ("-").
 #   HANGAR_NOTARY_PROFILE    notarytool keychain profile. Requires HANGAR_SIGN_IDENTITY.
 #   SPARKLE_KEYCHAIN_ACCOUNT Optional Sparkle Keychain account name passed to sign_update.
+#   SPARKLE_ED_KEY_FILE      Optional file with the EdDSA private key (instead of the Keychain).
 #   SPARKLE_SIGN_UPDATE      Optional fallback path to Sparkle's sign_update binary.
 
 set -euo pipefail
@@ -247,6 +248,9 @@ else
     SIGN_ARGS=(-p)
     if [ -n "${SPARKLE_KEYCHAIN_ACCOUNT:-}" ]; then
         SIGN_ARGS+=(--account "$SPARKLE_KEYCHAIN_ACCOUNT")
+    fi
+    if [ -n "${SPARKLE_ED_KEY_FILE:-}" ]; then
+        SIGN_ARGS+=(--ed-key-file "$SPARKLE_ED_KEY_FILE")
     fi
 
     echo "==> Signing archive with Sparkle sign_update (reading EdDSA key from macOS Keychain)"
