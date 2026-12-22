@@ -16,11 +16,17 @@ Hangar is a companion app for **AeroSpace**, created by **Nikita Bobko** ([githu
 
 ## Screenshots
 
-<!-- Replace these placeholders with captured PNGs before publishing a release. -->
+**Menu-bar map**: every screen, its desktops and the windows on each.
 
-| Menu-bar map | Overview layout editor | Settings |
-| --- | --- | --- |
-| *Screenshot placeholder: menu-bar popover showing monitors, desktops, window chips, and layout controls* | *Screenshot placeholder: full-screen overview showing proportional miniature layouts across monitors* | *Screenshot placeholder: Settings window showing Shortcuts, App Rules, Logitech, and macOS tabs* |
+<img src="docs/assets/screenshots/menu-bar.png" alt="Hangar's menu-bar panel showing three screens, their desktops and windows, and layout controls" width="600">
+
+**Overview**: proportional miniatures of every desktop, navigable by keyboard; drag to move or split windows.
+
+<img src="docs/assets/screenshots/overview.png" alt="Hangar's full-screen overview showing three desktops on one monitor with their window layouts" width="900">
+
+**Settings**: startup, window layout behaviour, desktop names, shortcuts, app rules, Logitech and macOS Spaces handover.
+
+<img src="docs/assets/screenshots/settings.png" alt="Hangar's Settings window on the General tab" width="600">
 
 ## Why it exists
 
