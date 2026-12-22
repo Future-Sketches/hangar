@@ -1,4 +1,12 @@
-# Hangar
+<p align="center">
+  <img src="docs/assets/icon-256.png" alt="Hangar app icon" width="144" height="144">
+</p>
+
+<h1 align="center">Hangar</h1>
+
+<p align="center"><strong>A visual layer for <a href="https://github.com/nikitabobko/AeroSpace">AeroSpace</a>, in your macOS menu bar.</strong></p>
+
+<p align="center"><a href="https://future-sketches.github.io/hangar/">Website</a> · <a href="#install-and-build-from-source">Build from source</a> · <a href="docs/design.md">Design notes</a> · <a href="LICENSE">MIT</a></p>
 
 A macOS menu-bar companion for [AeroSpace](https://github.com/nikitabobko/AeroSpace): live screen map, command palette, visual layout overview, per-monitor setups, safe config editors, `hangar://` automation URLs, and reversible macOS Spaces shortcut handover.
 
