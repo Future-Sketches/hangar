@@ -49,8 +49,23 @@ struct CompanionApp: App {
         MenuBarExtra {
             MapView(model: delegate.model)
         } label: {
-            Image(systemName: !delegate.model.isReachable ? "exclamationmark.triangle" : "rectangle.3.group")
+            if !delegate.model.isReachable {
+                Image(systemName: "exclamationmark.triangle")
+            } else if let icon = Self.menuBarIcon {
+                Image(nsImage: icon)
+            } else {
+                Image(systemName: "rectangle.3.group")
+            }
         }
         .menuBarExtraStyle(.window)
     }
+
+    /// The hangar glyph from the app bundle, as a template so macOS tints it for light and dark menu bars.
+    /// Missing when run with `swift run` (no bundle), which falls back to an SF Symbol.
+    private static let menuBarIcon: NSImage? = {
+        guard let image = Bundle.main.image(forResource: "MenuBarIcon") else { return nil }
+        image.isTemplate = true
+        image.size = NSSize(width: 18, height: 18)
+        return image
+    }()
 }

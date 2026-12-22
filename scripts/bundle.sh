@@ -15,6 +15,7 @@ if [ -d "$APP" ]; then mv "$APP" "build/Hangar.app.old-$(date +%s)"; fi
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Hangar"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/AppIcon.icns Resources/MenuBarIcon.png Resources/MenuBarIcon@2x.png "$APP/Contents/Resources/"
 ID="${HANGAR_DEV_IDENTITY:-Hangar Local Signing}"
 KC="${HANGAR_DEV_KEYCHAIN:-}"
 PASS_FILE="${HANGAR_DEV_KEYCHAIN_PASS_FILE:-}"
