@@ -52,6 +52,17 @@ public struct DesktopLabels: Codable, Equatable, Sendable {
         return copy
     }
 
+    /// Moves labels along when desktops are reordered: every `old → new` entry is applied at once,
+    /// so a swap or a cycle never loses a label. A slot whose new content has no label ends unlabeled.
+    public func permuting(_ mapping: [String: String]) -> DesktopLabels {
+        var copy = self
+        for old in mapping.keys { copy.labels.removeValue(forKey: old) }
+        for (old, new) in mapping {
+            if let label = labels[old] { copy.labels[new] = label }
+        }
+        return copy
+    }
+
     /// Compact badge text for menu-map cards: `"1 · Mail"` when labeled, `"1"` when unlabeled.
     public func badgeText(for desktopId: String) -> String {
         if let label = label(for: desktopId) {

@@ -47,6 +47,7 @@ final class OverviewModel {
     @ObservationIgnored let onRenameDesktop: (String, String) async -> String?
     @ObservationIgnored let onSetDesktopLabel: (String, String) -> Void
     @ObservationIgnored let onMoveDesktopToScreen: (String, Screen) -> Void
+    @ObservationIgnored let onReorderDesktop: (String, Int, Screen) -> Void
     @ObservationIgnored let onLayoutAction: (AeroAction) -> Void
     @ObservationIgnored let onEditingChanged: (Bool) -> Void
     @ObservationIgnored let onUndo: () -> Void
@@ -77,6 +78,7 @@ final class OverviewModel {
         onRenameDesktop: @escaping (String, String) async -> String?,
         onSetDesktopLabel: @escaping (String, String) -> Void,
         onMoveDesktopToScreen: @escaping (String, Screen) -> Void,
+        onReorderDesktop: @escaping (String, Int, Screen) -> Void,
         onLayoutAction: @escaping (AeroAction) -> Void,
         onEditingChanged: @escaping (Bool) -> Void,
         onUndo: @escaping () -> Void
@@ -107,6 +109,7 @@ final class OverviewModel {
         self.onRenameDesktop = onRenameDesktop
         self.onSetDesktopLabel = onSetDesktopLabel
         self.onMoveDesktopToScreen = onMoveDesktopToScreen
+        self.onReorderDesktop = onReorderDesktop
         self.onLayoutAction = onLayoutAction
         self.onEditingChanged = onEditingChanged
         self.onUndo = onUndo
@@ -146,7 +149,7 @@ final class OverviewModel {
     }
 
     func handleNavKey(_ key: OverviewNavKey) -> Bool {
-        guard !isEditingInlineText, drag.windowId == nil else { return false }
+        guard !isEditingInlineText, !drag.isDragging else { return false }
         switch navigator.handle(key) {
         case .ignored:
             return false
@@ -324,6 +327,7 @@ enum OverviewPanel {
         onRenameDesktop: @escaping (String, String) async -> String?,
         onSetDesktopLabel: @escaping (String, String) -> Void,
         onMoveDesktopToScreen: @escaping (String, Screen) -> Void,
+        onReorderDesktop: @escaping (String, Int, Screen) -> Void,
         onLayoutAction: @escaping (AeroAction) -> Void,
         onEditingChanged: @escaping (Bool) -> Void,
         onUndo: @escaping () -> Void,
@@ -373,6 +377,7 @@ enum OverviewPanel {
             onRenameDesktop: onRenameDesktop,
             onSetDesktopLabel: onSetDesktopLabel,
             onMoveDesktopToScreen: onMoveDesktopToScreen,
+            onReorderDesktop: onReorderDesktop,
             onLayoutAction: onLayoutAction,
             onEditingChanged: onEditingChanged,
             onUndo: onUndo
