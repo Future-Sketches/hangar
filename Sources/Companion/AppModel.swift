@@ -84,7 +84,13 @@ final class AppModel {
     @ObservationIgnored private var recentlyTouchedDesktops: [String: Date] = [:]
     @ObservationIgnored private var quietWindowSnapshotTask: Task<Void, Never>?
     @ObservationIgnored private var lastWindowRestoreUndo: (setupName: String, actions: [AeroAction], count: Int)?
-    @ObservationIgnored private var lastUndoIsWindowRestore = false
+    /// Any change of what «Undo» points at (a config write or a window restore) supersedes a desktop reorder.
+    @ObservationIgnored private var lastUndoIsWindowRestore = false {
+        didSet { lastDesktopReorderUndo = nil }
+    }
+    /// Set while a desktop reorder is the latest undoable change: Undo then also puts labels and windows back.
+    @ObservationIgnored private var lastDesktopReorderUndo: (inverse: [String: String], screenId: Int, configEdited: Bool, summary: String)?
+    @ObservationIgnored private var isReorderingDesktops = false
     @ObservationIgnored private var appRuleFollowTracker = AppRuleFollowTracker()
     @ObservationIgnored private var workspaceActivateObserver: NSObjectProtocol?
     @ObservationIgnored private var switchRefusalTracker = SwitchRefusalTracker()
@@ -736,6 +742,10 @@ final class AppModel {
     }
 
     func refreshUndoTooltip() {
+        if let reorder = lastDesktopReorderUndo {
+            undoTooltip = "Undo: \(reorder.summary)"
+            return
+        }
         if lastUndoIsWindowRestore, let undo = lastWindowRestoreUndo {
             let n = undo.count
             undoTooltip = "Undo: Put \(n) \(n == 1 ? "window" : "windows") back (\(undo.setupName))"
@@ -1279,6 +1289,9 @@ final class AppModel {
                 onMoveDesktopToScreen: { [weak self] id, screen in
                     Task { await self?.moveDesktop(id, toScreen: screen) }
                 },
+                onReorderDesktop: { [weak self] id, index, screen in
+                    Task { await self?.reorderDesktop(id, toIndex: index, onScreen: screen) }
+                },
                 onLayoutAction: { [weak self] action in
                     Task { await self?.runOverviewLayoutAction(action) }
                 },
@@ -1547,6 +1560,128 @@ final class AppModel {
         }
     }
 
+    /// Reorders the desktops of one screen: `id` ends up at `index` among that screen's regular
+    /// desktops. Slot names stay put; windows, Hangar labels and simple app rules travel with the
+    /// content. Windows go first, so labels and config are never permuted over windows that stayed.
+    func reorderDesktop(_ id: String, toIndex index: Int, onScreen screen: Screen) async {
+        guard !isReorderingDesktops else { return }
+        guard !isReadOnly else {
+            showToast("Read-only: this AeroSpace version is newer than the app knows.")
+            return
+        }
+        guard !health.isHung, let switcher else {
+            showToast("AeroSpace isn't ready. Nothing was changed.")
+            return
+        }
+        // Plan from the live screen, not the one the card was drawn with.
+        let desktops = snapshot?.screens.first(where: { $0.id == screen.id })?.desktops ?? screen.desktops
+        guard let plan = DesktopReorder.plan(desktops: desktops, moving: id, toIndex: index), !plan.isEmpty else { return }
+        isReorderingDesktops = true
+        defer { isReorderingDesktops = false }
+        let summary = "Moved \(desktopLabels.desktopTitle(for: id)) to position \(index + 1)"
+        let home = Dictionary(
+            desktops.flatMap { d in d.windows.map { ($0.id, d.id) } }, uniquingKeysWith: { first, _ in first }
+        )
+
+        // 1. Windows. On any failure, put back the ones already moved and stop.
+        var moved: [Int] = []
+        func putWindowsBack() async {
+            for windowId in moved.reversed() {
+                if let from = home[windowId] { try? await client.perform(.moveWindow(windowId, toWorkspace: from)) }
+            }
+        }
+        for action in plan.actions {
+            guard case .moveWindow(let windowId, _) = action else { continue }
+            do {
+                try await client.perform(action)
+                moved.append(windowId)
+            } catch {
+                DiagLog.shared.log("reorder", "window #\(windowId) didn't move (\(error)); putting \(moved.count) back")
+                await putWindowsBack()
+                showToast("Couldn't move every window, so the desktops were left as they were.")
+                invalidate()
+                await refresh()
+                return
+            }
+        }
+
+        // 2. Simple app rules, in one config edit through the safe write path.
+        let mapping = plan.mapping
+        let result = await switcher.applyConfigEdit { base, managed in
+            .success((DesktopConfig.remapAppRuleTargets(mapping, in: base).text, managed))
+        }
+        switch result {
+        case .applied, .notConfirmed, .unchanged:
+            break
+        case .rejected, .readOnly, .notResponding:
+            await putWindowsBack()
+            showToast(ToastCopy.baseEdit(result, saved: summary))
+            invalidate()
+            await refresh()
+            return
+        }
+        let configEdited = result != .unchanged
+
+        // 3. Labels.
+        let permuted = desktopLabels.permuting(mapping)
+        if permuted != desktopLabels {
+            desktopLabels = permuted
+            let store = DesktopLabelStore(directory: Self.supportDir)
+            Task.detached { try? store.save(permuted) }
+        }
+
+        // 4. Keep showing the content that was visible.
+        if case .focusWorkspace = plan.actions.last, let focus = plan.actions.last {
+            try? await client.perform(focus)
+        }
+
+        DiagLog.shared.log("reorder", "\(mapping.count) desktops on screen \(screen.id), \(moved.count) windows, config \(result)")
+        if configEdited {
+            await refreshAfterDesktopConfigEdit()
+        } else {
+            invalidate()
+            await refresh()
+        }
+        lastDesktopReorderUndo = (plan.inverseMapping, screen.id, configEdited, summary)
+        refreshUndoTooltip()
+        let text = result == .notConfirmed ? ToastCopy.baseEdit(result, saved: summary) : summary
+        showToast(text, action: (title: "Undo", run: { [weak self] in
+            Task { await self?.undoLastChange() }
+        }))
+        if PalettePanel.isOpen { PalettePanel.update(items: paletteItems()) }
+    }
+
+    /// Undo of a desktop reorder: the config backup first (when the reorder wrote one), then labels
+    /// and windows with the inverse mapping, read from the live desktops.
+    private func undoDesktopReorder(_ reorder: (inverse: [String: String], screenId: Int, configEdited: Bool, summary: String)) async {
+        guard !isReadOnly, !health.isHung else {
+            showToast("AeroSpace isn't ready. Nothing was changed.")
+            return
+        }
+        if reorder.configEdited {
+            guard let switcher else { return }
+            let result = await switcher.undo()
+            guard result == .write(.applied) || result == .write(.appliedNotConfirmed) else {
+                showToast(ToastCopy.undo(result))
+                return
+            }
+            if result == .write(.applied) { activeSetupName = nil } // same as a plain undo: the file no longer matches the chosen setup
+        }
+        await refresh()
+        let desktops = snapshot?.screens.first(where: { $0.id == reorder.screenId })?.desktops ?? []
+        for action in DesktopReorder.actions(for: reorder.inverse, in: desktops) {
+            try? await client.perform(action)
+        }
+        let permuted = desktopLabels.permuting(reorder.inverse)
+        if permuted != desktopLabels {
+            desktopLabels = permuted
+            let store = DesktopLabelStore(directory: Self.supportDir)
+            Task.detached { try? store.save(permuted) }
+        }
+        await refreshAfterDesktopConfigEdit() // also clears the reorder undo
+        showToast("Undid: \(reorder.summary)")
+    }
+
     func runOverviewLayoutAction(_ action: AeroAction) async {
         _ = await perform(action)
         if OverviewPanel.isOpen { await refresh() }
@@ -1591,6 +1726,10 @@ final class AppModel {
     }
 
     func undoLastChange() async {
+        if let reorder = lastDesktopReorderUndo {
+            await undoDesktopReorder(reorder)
+            return
+        }
         if lastUndoIsWindowRestore, lastWindowRestoreUndo != nil {
             await undoLastWindowRestore()
             return

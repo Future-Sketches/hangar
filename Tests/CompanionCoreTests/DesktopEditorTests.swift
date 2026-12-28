@@ -102,4 +102,87 @@ import Testing
         #expect(!cleaned.contains("extra = "))
         #expect(cleaned.contains("1 = ['built-in', 'main']"))
     }
+
+    private static let reorderSample = [
+        "config-version = 2",
+        "persistent-workspaces = ['1', '2', '3']",
+        "",
+        "# mail",
+        "[[on-window-detected]]",
+        "if.app-id = 'com.example.mail'",
+        "run = 'move-node-to-workspace 1' # keep me",
+        "[[on-window-detected]]",
+        "if.app-id = 'com.example.editor'",
+        "run = \"move-node-to-workspace 2\"",
+        "[[on-window-detected]]",
+        "if.app-id = 'com.example.browser'",
+        "run = ['move-node-to-workspace 3']",
+        "[[on-window-detected]]",
+        "if.app-id = 'com.example.follow'",
+        "run = 'move-node-to-workspace --focus-follows-window 1'",
+        "[[on-window-detected]]",
+        "if.app-id = 'com.example.compound'",
+        "run = ['layout floating', 'move-node-to-workspace 2']",
+        "[[on-window-detected]]",
+        "if.app-id = 'com.example.titled'",
+        "if.window-title-regex-substring = 'Notes'",
+        "run = 'move-node-to-workspace 3'",
+        "[[on-window-detected]]",
+        "if.app-id = 'com.example.floating'",
+        "run = 'layout floating'",
+        "",
+        "[workspace-to-monitor-force-assignment]",
+        "1 = 'main'",
+        "2 = ['built-in', 'main']",
+        "",
+        "[mode.main.binding]",
+        "alt-1 = 'workspace 1'",
+        "alt-2 = 'workspace 2'",
+        "alt-shift-1 = 'move-node-to-workspace 1'",
+        "alt-shift-3 = ['move-node-to-workspace 3', 'workspace 3']",
+        "",
+    ]
+
+    private func changedLines(_ before: String, _ after: String, separator: String) -> [Int: String] {
+        let a = before.components(separatedBy: separator)
+        let b = after.components(separatedBy: separator)
+        guard a.count == b.count else { return [-1: "line count changed"] }
+        var out: [Int: String] = [:]
+        for i in a.indices where a[i] != b[i] { out[i] = b[i] }
+        return out
+    }
+
+    @Test func remapsSimpleAppRulesWithAThreeCycleAndNothingElse() {
+        let text = Self.reorderSample.joined(separator: "\n")
+        let res = DesktopConfig.remapAppRuleTargets(["3": "1", "1": "2", "2": "3"], in: text)
+        #expect(res.updatedRules == 3)
+        // Only the three simple rules change; comments and quote style stay. Bindings,
+        // persistent-workspaces, force assignments and custom rules are byte for byte the same.
+        #expect(changedLines(text, res.text, separator: "\n") == [
+            6: "run = 'move-node-to-workspace 2' # keep me",
+            9: "run = \"move-node-to-workspace 3\"",
+            12: "run = ['move-node-to-workspace 1']",
+        ])
+    }
+
+    @Test func remapsASwapWithoutCollapsingAndKeepsCRLF() {
+        let text = Self.reorderSample.joined(separator: "\r\n")
+        let res = DesktopConfig.remapAppRuleTargets(["1": "2", "2": "1"], in: text)
+        #expect(res.updatedRules == 2)
+        #expect(changedLines(text, res.text, separator: "\r\n") == [
+            6: "run = 'move-node-to-workspace 2' # keep me",
+            9: "run = \"move-node-to-workspace 1\"",
+        ])
+        #expect(!res.text.replacingOccurrences(of: "\r\n", with: "").contains("\n"))
+        // Applying the inverse mapping restores the file exactly.
+        #expect(DesktopConfig.remapAppRuleTargets(["2": "1", "1": "2"], in: res.text).text == text)
+    }
+
+    @Test func remapLeavesTheTextAloneWhenNoRuleTargetsAMovedDesktop() {
+        let text = Self.reorderSample.joined(separator: "\n")
+        let res = DesktopConfig.remapAppRuleTargets(["8": "9", "9": "8"], in: text)
+        #expect(res.updatedRules == 0)
+        #expect(res.text == text)
+        #expect(DesktopConfig.remapAppRuleTargets([:], in: text).text == text)
+    }
 }

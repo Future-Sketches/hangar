@@ -113,4 +113,22 @@ import Testing
         // Unknown labels with spaces remain rejected.
         #expect(HangarURL.parse("hangar://desktop/Unknown%20Space", labels: labels) == nil)
     }
+
+    @Test func permutingAppliesACycleAtOnce() {
+        let labels = DesktopLabels(["1": "Mail", "2": "Code", "3": "Web", "4": "Notes"])
+        let moved = labels.permuting(["3": "1", "1": "2", "2": "3"])
+        #expect(moved == DesktopLabels(["1": "Web", "2": "Mail", "3": "Code", "4": "Notes"]))
+    }
+
+    @Test func permutingASwapWithAnUnlabeledSlotMovesTheLabel() {
+        let labels = DesktopLabels(["1": "Mail", "3": "Web"])
+        let swapped = labels.permuting(["1": "2", "2": "1"])
+        #expect(swapped.label(for: "1") == nil)
+        #expect(swapped.label(for: "2") == "Mail")
+        #expect(swapped.label(for: "3") == "Web")
+        #expect(swapped.permuting(["1": "2", "2": "1"]) == labels)
+        #expect(DesktopLabels(["1": "Mail", "2": "Code"]).permuting(["1": "2", "2": "1"])
+            == DesktopLabels(["1": "Code", "2": "Mail"]))
+        #expect(labels.permuting([:]) == labels)
+    }
 }

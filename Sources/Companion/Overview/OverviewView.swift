@@ -363,6 +363,12 @@ private struct OverviewDesktopCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var targeted: Bool { model.drag.target == .desktop(desktop.id) }
+    private var isLifted: Bool { model.drag.reorderingDesktop == desktop.id }
+    private var isInsertionAnchor: Bool { model.drag.reorderAnchorDesktop == desktop.id }
+    /// The screen's regular desktops in order: the slots a card can be reordered among.
+    private var reorderSlots: [String] { screen.desktops.filter { !$0.isStray }.map(\.id) }
+    private var reorderIndex: Int? { reorderSlots.firstIndex(of: desktop.id) }
+    private var canReorder: Bool { !model.isReadOnly && reorderIndex != nil && reorderSlots.count > 1 }
     private var isSelected: Bool { model.selectedDesktopId == desktop.id }
     private var isDimmedByFilter: Bool { model.isFilteredOut(desktop.id) }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 14, style: .continuous) }
@@ -393,14 +399,14 @@ private struct OverviewDesktopCard: View {
     }
 
     private var strokeColor: Color {
-        if targeted { return Color.accentColor }
+        if targeted || isLifted { return Color.accentColor }
         if isSelected { return Color.accentColor }
         if desktop.isVisible { return Color.accentColor.opacity(0.75) }
         return Color.primary.opacity(0.18)
     }
 
     private var strokeWidth: CGFloat {
-        if targeted || isSelected { return 3 }
+        if targeted || isSelected || isLifted { return 3 }
         return desktop.isVisible ? 1.5 : 1
     }
 
@@ -448,8 +454,24 @@ private struct OverviewDesktopCard: View {
             }
         }
         .opacity(isDimmedByFilter ? 0.32 : (desktop.isStray ? 0.76 : 1))
-        .scaleEffect(targeted ? 1.015 : 1)
+        .scaleEffect(targeted ? 1.015 : (isLifted && !reduceMotion ? 1.03 : 1))
+        .shadow(color: .black.opacity(isLifted ? 0.45 : 0), radius: 18, y: 8)
+        .overlay(alignment: model.drag.reorderAnchorTrailing ? .trailing : .leading) {
+            if isInsertionAnchor {
+                Capsule()
+                    .fill(Color.accentColor)
+                    .frame(width: 4)
+                    .padding(.vertical, 6)
+                    .offset(x: model.drag.reorderAnchorTrailing ? 10 : -10)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        // With Reduce Motion the card stays put: the outline and the insertion bar carry the drag.
+        .offset(isLifted && !reduceMotion ? model.drag.reorderTranslation : .zero)
+        .zIndex(isLifted ? 1 : 0)
         .animation(reduceMotion ? nil : .spring(duration: 0.22, bounce: 0.25), value: targeted)
+        .animation(reduceMotion ? nil : .spring(duration: 0.22, bounce: 0.25), value: isLifted)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: isSelected)
         .contentShape(shape)
         .onTapGesture {
@@ -521,6 +543,8 @@ private struct OverviewDesktopCard: View {
             }
         } else {
             HStack(spacing: 7) {
+                if canReorder { reorderHandle }
+
                 Text(model.desktopLabels.desktopTitle(for: desktop.id))
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .lineLimit(1)
@@ -611,6 +635,17 @@ private struct OverviewDesktopCard: View {
                 }
             }
 
+            if let index = reorderIndex, reorderSlots.count > 1 {
+                Button("Move desktop earlier") {
+                    model.onReorderDesktop(desktop.id, index - 1, screen)
+                }
+                .disabled(index == 0)
+                Button("Move desktop later") {
+                    model.onReorderDesktop(desktop.id, index + 1, screen)
+                }
+                .disabled(index == reorderSlots.count - 1)
+            }
+
             if !desktop.isStray {
                 Divider()
                 Button("Set desktop label…") {
@@ -636,6 +671,45 @@ private struct OverviewDesktopCard: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .help("Desktop layout and actions")
+    }
+
+    /// Grip next to the title: the only place a desktop drag starts, so it never competes with the
+    /// window-tile drag in the canvas or with the tap that focuses the desktop.
+    private var reorderHandle: some View {
+        Image(systemName: "line.3.horizontal")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .frame(width: 18, height: 22)
+            .contentShape(Rectangle())
+            .help("Drag to reorder this desktop on its screen")
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .named(OverviewDrag.space))
+                    .onChanged { value in
+                        model.drag.reorderChanged(
+                            desktop: desktop.id,
+                            slots: reorderSlots,
+                            startLocal: value.startLocation,
+                            toLocal: value.location,
+                            panelFrame: panelFrame
+                        )
+                    }
+                    .onEnded { value in
+                        if let index = model.drag.reorderEnded(atLocal: value.location, panelFrame: panelFrame) {
+                            model.onReorderDesktop(desktop.id, index, screen)
+                        }
+                    }
+            )
+            .accessibilityElement()
+            .accessibilityLabel("Reorder \(model.desktopLabels.desktopTitle(for: desktop.id))")
+            .accessibilityHint("Drag to another position on this screen, or use the Move earlier and Move later actions")
+            .accessibilityAction(named: "Move earlier") {
+                if let index = reorderIndex, index > 0 { model.onReorderDesktop(desktop.id, index - 1, screen) }
+            }
+            .accessibilityAction(named: "Move later") {
+                if let index = reorderIndex, index < reorderSlots.count - 1 {
+                    model.onReorderDesktop(desktop.id, index + 1, screen)
+                }
+            }
     }
 
     private var emptyCanvas: some View {

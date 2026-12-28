@@ -213,6 +213,29 @@ public enum DesktopConfig {
         return .success((text, bindingCount, ruleEdits.count))
     }
 
+    /// Rewrites the target of simple `[[on-window-detected]]` rules with a whole `old → new` mapping at
+    /// once (reordering desktops), so a swap never collapses two desktops into one name. Bindings,
+    /// `persistent-workspaces`, force assignments and rules Hangar doesn't understand stay untouched.
+    public static func remapAppRuleTargets(
+        _ mapping: [String: String],
+        in baseText: String
+    ) -> (text: String, updatedRules: Int) {
+        var lines = TOMLLines.split(baseText)
+        var count = 0
+        for entry in AppRulesConfig.parse(baseText: baseText) {
+            guard case .managed(let rule) = entry, case .desktop(let old) = rule.action,
+                  let new = mapping[old], new != old,
+                  let eqIdx = lines[rule.runLineIndex].content.firstIndex(of: "=")
+            else { continue }
+            let line = lines[rule.runLineIndex].content
+            let (rhs, changed) = rewriteWorkspaceCommands(in: String(line[line.index(after: eqIdx)...]), from: old, to: new)
+            guard changed else { continue }
+            lines[rule.runLineIndex].content = String(line[...eqIdx]) + rhs
+            count += 1
+        }
+        return (count == 0 ? baseText : TOMLLines.join(lines), count)
+    }
+
     // MARK: [workspace-to-monitor-force-assignment] helpers
 
     /// Whether `text` (managed block or base) contains a force-assignment entry for `desktop`.
